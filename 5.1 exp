@@ -1,0 +1,363 @@
+Skip to content
+Navigation Menu
+
+jashan-jod
+/
+FS--5
+
+Type / to search
+
+
+
+
+Code
+Issues
+Pull requests
+Actions
+Projects
+Security
+Insights
+Commit 7b02546
+Browse files
+jashan-jod
+jashan-jod
+authored
+42 minutes ago
+Verified
+Create 5.1
+main
+1 parent 
+c32ec91
+ commit 
+7b02546
+
+
+1 file changed
++163
+-0
+lines changed
+
+Top
+Search within code
+ 
+
+
+‎5.1‎
+
++163
+Lines changed: 163 additions & 0 deletions
+
+Original file line number	Diff line number	Diff line change
+@@ -0,0 +1,163 @@
+1	+
+"scripts": {
+2	+
+  "start": "nodemon server.js"
+3	+
+}
+4	+
+// backend/server.js
+5	+
+const express = require('express');
+6	+
+const mongoose = require('mongoose');
+7	+
+const cors = require('cors');
+8	+
+const userRoutes = require('./routes/userRoutes');
+9	+
+10	+
+const app = express();
+11	+
+app.use(cors());
+12	+
+app.use(express.json());
+13	+
+14	+
+// Connect MongoDB
+15	+
+mongoose.connect('mongodb://127.0.0.1:27017/merncrud', {
+16	+
+  useNewUrlParser: true,
+17	+
+  useUnifiedTopology: true,
+18	+
+})
+19	+
+.then(() => console.log(" MongoDB Connected"))
+20	+
+.catch(err => console.log(" DB Connection Error:", err));
+21	+
+22	+
+// Routes
+23	+
+app.use('/api/users', userRoutes);
+24	+
+25	+
+// Start Server
+26	+
+app.listen(5000, () => console.log(' Server running on port 5000'));
+27	+
+28	+
+// backend/models/userModel.js
+29	+
+const mongoose = require('mongoose');
+30	+
+31	+
+const userSchema = new mongoose.Schema({
+32	+
+  name: { type: String, required: true },
+33	+
+  email: { type: String, required: true, unique: true },
+34	+
+  age: { type: Number, required: true }
+35	+
+}, { timestamps: true });
+36	+
+37	+
+module.exports = mongoose.model('User', userSchema);
+38	+
+// backend/routes/userRoutes.js
+39	+
+const express = require('express');
+40	+
+const router = express.Router();
+41	+
+const User = require('../models/userModel');
+42	+
+43	+
+// CREATE
+44	+
+router.post('/', async (req, res) => {
+45	+
+  try {
+46	+
+    const user = new User(req.body);
+47	+
+    const savedUser = await user.save();
+48	+
+    res.json(savedUser);
+49	+
+  } catch (err) {
+50	+
+    res.status(400).json({ message: err.message });
+51	+
+  }
+52	+
+});
+53	+
+54	+
+// READ (All)
+55	+
+router.get('/', async (req, res) => {
+56	+
+  const users = await User.find();
+57	+
+  res.json(users);
+58	+
+});
+59	+
+60	+
+// READ (Single)
+61	+
+router.get('/:id', async (req, res) => {
+62	+
+  const user = await User.findById(req.params.id);
+63	+
+  if (!user) return res.status(404).json({ message: "User not found" });
+64	+
+  res.json(user);
+65	+
+});
+66	+
+67	+
+// UPDATE
+68	+
+router.put('/:id', async (req, res) => {
+69	+
+  const updatedUser = await User.findByIdAndUpdate(req.params.id, req.body, { new: true });
+70	+
+  res.json(updatedUser);
+71	+
+});
+72	+
+73	+
+// DELETE
+74	+
+router.delete('/:id', async (req, res) => {
+75	+
+  await User.findByIdAndDelete(req.params.id);
+76	+
+  res.json({ message: "User deleted" });
+77	+
+});
+78	+
+79	+
+module.exports = router;
+80	+
+// frontend/src/services/userService.js
+81	+
+import axios from 'axios';
+82	+
+const API_URL = 'http://localhost:5000/api/users/';
+83	+
+84	+
+export const getUsers = () => axios.get(API_URL);
+85	+
+export const createUser = (data) => axios.post(API_URL, data);
+86	+
+export const updateUser = (id, data) => axios.put(API_URL + id, data);
+87	+
+export const deleteUser = (id) => axios.delete(API_URL + id);
+88	+
+// frontend/src/components/UserList.js
+89	+
+import React, { useEffect, useState } from 'react';
+90	+
+import { getUsers, createUser, updateUser, deleteUser } from '../services/userService';
+91	+
+92	+
+const UserList = () => {
+93	+
+  const [users, setUsers] = useState([]);
+94	+
+  const [form, setForm] = useState({ name: '', email: '', age: '' });
+95	+
+  const [editing, setEditing] = useState(null);
+96	+
+97	+
+  const fetchUsers = async () => {
+98	+
+    const res = await getUsers();
+99	+
+    setUsers(res.data);
+100	+
+  };
+101	+
+102	+
+  useEffect(() => { fetchUsers(); }, []);
+
+
+103	+
+104	+
+  const handleSubmit = async (e) => {
+105	+
+    e.preventDefault();
+106	+
+    if (editing) {
+107	+
+      await updateUser(editing, form);
+108	+
+      setEditing(null);
+109	+
+    } else {
+110	+
+      await createUser(form);
+111	+
+    }
+112	+
+    setForm({ name: '', email: '', age: '' });
+113	+
+    fetchUsers();
+114	+
+  };
+115	+
+116	+
+  const handleEdit = (user) => {
+117	+
+    setForm(user);
+118	+
+    setEditing(user._id);
+119	+
+  };
+120	+
+121	+
+  const handleDelete = async (id) => {
+122	+
+    await deleteUser(id);
+123	+
+    fetchUsers();
+124	+
+  };
+125	+
+126	+
+  return (
+127	+
+    <div className="container">
+128	+
+      <h1>MongoDB CRUD with Mongoose</h1>
+129	+
+130	+
+      <form onSubmit={handleSubmit}>
+131	+
+        <input placeholder="Name" value={form.name} onChange={(e)=>setForm({...form, name: e.target.value})}/>
+132	+
+        <input placeholder="Email" value={form.email} onChange={(e)=>setForm({...form, email: e.target.value})}/>
+133	+
+        <input placeholder="Age" type="number" value={form.age} onChange={(e)=>setForm({...form, age: e.target.value})}/>
+134	+
+        <button type="submit">{editing ? "Update" : "Add"} User</button>
+135	+
+      </form>
+136	+
+137	+
+      <ul>
+138	+
+        {users.map(u => (
+139	+
+          <li key={u._id}>
+140	+
+            {u.name} ({u.email}) - {u.age} years
+141	+
+            <button onClick={() => handleEdit(u)}>Edit</button>
+142	+
+            <button onClick={() => handleDelete(u._id)}>Delete</button>
+143	+
+          </li>
+144	+
+        ))}
+145	+
+      </ul>
+146	+
+    </div>
+147	+
+  );
+148	+
+};
+149	+
+150	+
+export default UserList;
+151	+
+// frontend/src/App.js
+152	+
+import React from 'react';
+153	+
+import UserList from './components/UserList';
+154	+
+155	+
+function App() {
+156	+
+  return (
+157	+
+    <div>
+158	+
+      <UserList />
+159	+
+    </div>
+160	+
+  );
+161	+
+}
+162	+
+163	+
+export default App;
+0 commit comments
+Comments
+0
+ (0)
+Comment
+
+Subscribe
+You're not receiving notifications from this thread.
+
+Create 5.1 · jashan-jod/FS--5@7b02546
